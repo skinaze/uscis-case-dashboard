@@ -1,0 +1,18 @@
+name: Weekly USCIS check
+
+# Catches USCIS website changes that would break the bookmark, such as a new
+# security policy or moved endpoints. GitHub emails you if this check fails.
+on:
+  schedule:
+    - cron: '0 15 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/check_uscis.py

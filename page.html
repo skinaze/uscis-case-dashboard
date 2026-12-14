@@ -658,7 +658,7 @@ function caseDashboard(sample) {
   };
   const extensionZip = () => {
     const files = JSON.parse(document.getElementById('extension-files').textContent);
-    files['dashboard.js'] = '// Built from uscis-case-dashboard.html. Runs only on my.uscis.gov.\n(() => {\n' + caseDashboard + '\ncaseDashboard();\n})();\n';
+    files['dashboard.js'] = '// My USCIS Cases (unofficial). Runs only on my.uscis.gov.\n(() => {\n' + caseDashboard + '\ncaseDashboard();\n})();\n';
     return makeZip(Object.entries(files).map(([name, data]) => ['uscis-extension/' + name, data.base64 ? Uint8Array.from(atob(data.base64), (c) => c.charCodeAt(0)) : new TextEncoder().encode(data)]));
   };
   const inArtifact = Boolean(window.claude && window.claude.use);
