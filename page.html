@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My USCIS Cases (unofficial)</title>
+<meta name="claude:search" content="Setup page for an unofficial bookmark or browser extension that shows all the cases on your own USCIS account in one dashboard, with status filters, sorting, alerts and a decoded case history. Has steps for computer, iPhone and Android, a copy button and a sample view. Also known as a USCIS case tracker or immigration case status bookmarklet.">
+<style>
+  :root { color-scheme: light dark; --bg: #f5f7f4; --card: #fff; --ink: #1c2521; --soft: #56635c; --line: #d5dcd6; --accent: #0b6652; --on-accent: #fff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg: #131916; --card: #1b2320; --ink: #e7eeea; --soft: #a3b1a9; --line: #35413b; --accent: #7fd6bc; --on-accent: #0c231c; } }
+  :root[data-theme=dark] { color-scheme: dark; --bg: #131916; --card: #1b2320; --ink: #e7eeea; --soft: #a3b1a9; --line: #35413b; --accent: #7fd6bc; --on-accent: #0c231c; }
+  :root[data-theme=light] { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 56px 20px 72px; }
+  h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .soft { color: var(--soft); }
+  ol { list-style: none; margin: 32px 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  ol li { padding: 22px 24px; }
+  ol li + li { border-top: 1px solid var(--line); }
+  ol p:last-child { margin-bottom: 0; }
+  .btn { display: inline-block; font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); background: none; text-decoration: none; cursor: pointer; }
+  .btn.main { background: var(--accent); color: var(--on-accent); }
+  #bookmark { cursor: grab; }
+  .code { display: block; width: 100%; height: 110px; margin-top: 12px; font: 16px ui-monospace, monospace; }
+  .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  kbd { font: 600 14px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+  section { margin-top: 28px; }
+  .devices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+  .methods { margin-top: 12px; }
+  .pick { margin: 12px 0 0; }
+  .pick ~ ol { margin-top: 16px; }
+  .devices .btn { padding: 9px 16px; }
+  .btn[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) { main { padding: 32px 16px 56px; } h1 { font-size: 29px; } ol li { padding: 20px 18px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>See all your USCIS cases in one place</h1>
+  <p class="soft">An unofficial tool, not affiliated with USCIS. Set it up once on your computer or phone, and new versions arrive automatically. You'll need to sign in to your USCIS account to see your cases.</p>
+
+  <div class="devices" role="group" aria-label="Your device" hidden>
+    <button class="btn" type="button" data-device="computer">Computer</button>
+    <button class="btn" type="button" data-device="iphone">iPhone</button>
+    <button class="btn" type="button" data-device="android">Android</button>
+  </div>
+
+  <div class="devices methods" role="group" aria-label="Setup method" hidden>
+    <button class="btn" type="button" data-method="computer">Bookmark</button>
+    <button class="btn" type="button" data-method="extension">Extension</button>
+  </div>
+  <p class="soft pick" data-for="computer"><strong>Bookmark:</strong> quick to add, and should work in most browsers. Takes a second click when you start from another site.</p>
+  <p class="soft pick" data-for="extension"><strong>Extension:</strong> takes longer to install, and is only for Chrome and Edge. Always opens with one click.</p>
+
+  <ol data-for="computer" aria-label="Bookmark steps for a computer">
+    <li>
+      <h2>1. Drag this button to your bookmarks bar</h2>
+      <p><a class="btn main" id="bookmark" href="#">My USCIS Cases</a></p>
+      <p class="soft" id="hint" role="status">Can't see the bar? Press <kbd>Ctrl Shift B</kbd> on Windows or <kbd>Cmd Shift B</kbd> on a Mac.</p>
+    </li>
+    <li>
+      <h2>2. Open USCIS, then click the bookmark</h2>
+      <p><a class="btn" href="https://my.uscis.gov/" target="_blank" rel="noopener">Open USCIS</a></p>
+      <p class="soft">You don't have to sign in first.</p>
+    </li>
+    <li>
+      <h2>3. Sign in if asked, then come back</h2>
+      <p>If you're signed out, the dashboard shows a sign-in button that opens a new tab. After you sign in, go back to the dashboard tab. Your cases load automatically.</p>
+    </li>
+  </ol>
+
+  <ol data-for="extension" aria-label="Extension steps for a computer">
+    <li>
+      <h2>1. Download the extension and unzip it</h2>
+      <p><button class="btn main" id="download" type="button">Download extension</button></p>
+      <p class="soft" role="status">Keep the unzipped folder somewhere permanent, such as Documents. The extension stops working if you move or delete it.</p>
+    </li>
+    <li>
+      <h2>2. Turn on Developer mode</h2>
+      <p>Type <code>chrome://extensions</code> in the address bar (<code>edge://extensions</code> in Edge) and press Enter. Turn on <strong>Developer mode</strong> and leave it on.</p>
+    </li>
+    <li>
+      <h2>3. Load the folder</h2>
+      <p>Click <strong>Load unpacked</strong> and choose the <strong>uscis-extension</strong> folder.</p>
+    </li>
+    <li>
+      <h2>4. Pin it and click it</h2>
+      <p>Click the puzzle-piece icon in the toolbar and pin <strong>My USCIS Cases</strong>. Then click its icon. USCIS opens and your cases load on top of it.</p>
+    </li>
+    <li>
+      <h2>5. Sign in if asked, then come back</h2>
+      <p>If you're signed out, the dashboard shows a sign-in button that opens a new tab. After you sign in, go back to the dashboard tab. Your cases load automatically.</p>
+    </li>
+  </ol>
+
+  <ol data-for="iphone" aria-label="iPhone steps">
+    <li>
+      <h2>1. Copy the bookmark code</h2>
+      <p><button class="btn main copy" type="button">Copy code</button></p>
+      <p class="soft" role="status">No luck with the button? Open <a href="bookmark-code.txt">bookmark-code.txt</a> and copy everything in it.</p>
+    </li>
+    <li>
+      <h2>2. Bookmark the USCIS page in Safari</h2>
+      <p><a class="btn" href="https://my.uscis.gov/" target="_blank" rel="noopener">Open USCIS</a></p>
+      <p>Tap <strong>Share</strong>, then <strong>Add Bookmark</strong>. Name it <strong>My USCIS Cases</strong> and save. On newer iPhones, Share is inside the <strong>&bull;&bull;&bull;</strong> menu.</p>
+    </li>
+    <li>
+      <h2>3. Swap its address for the code</h2>
+      <p>Open your Safari bookmarks and tap <strong>Edit</strong>, then tap <strong>My USCIS Cases</strong>. Delete the web address, paste the code and tap <strong>Done</strong>.</p>
+    </li>
+    <li>
+      <h2>4. Open the dashboard</h2>
+      <p>Go back to the USCIS page, open your bookmarks and tap <strong>My USCIS Cases</strong>.</p>
+    </li>
+    <li>
+      <h2>5. Sign in if asked, then come back</h2>
+      <p>If you're signed out, the dashboard shows a sign-in button that opens a new tab. After you sign in, switch back to the dashboard tab. Your cases load automatically.</p>
+    </li>
+  </ol>
+
+  <ol data-for="android" aria-label="Android steps">
+    <li>
+      <h2>1. Copy the bookmark code</h2>
+      <p><button class="btn main copy" type="button">Copy bookmark code</button></p>
+      <p class="soft" role="status">No luck with the button? Open <a href="bookmark-code.txt">bookmark-code.txt</a> and copy everything in it.</p>
+    </li>
+    <li>
+      <h2>2. Bookmark the USCIS page in Chrome</h2>
+      <p><a class="btn" href="https://my.uscis.gov/" target="_blank" rel="noopener">Open USCIS</a></p>
+      <p>Tap the <strong>&#8942;</strong> menu, then the <strong>star</strong>.</p>
+    </li>
+    <li>
+      <h2>3. Swap its address for the code</h2>
+      <p>Tap <strong>&#8942;</strong>, then <strong>Bookmarks</strong>. Find the new bookmark, tap the <strong>&#8942;</strong> next to it, then <strong>Edit</strong>. Change the name to <strong>My USCIS Cases</strong>, delete the URL and paste the code.</p>
+    </li>
+    <li>
+      <h2>4. Open it on USCIS</h2>
+      <p>Go back to the USCIS page. Tap the address bar, type <strong>My USCIS Cases</strong> and tap the suggestion with the star. Don't press Enter or tap a search suggestion, and don't open it from the bookmarks list.</p>
+    </li>
+    <li>
+      <h2>5. Sign in if asked, then come back</h2>
+      <p>If you're signed out, the dashboard shows a sign-in button that opens a new tab. After you sign in, switch back to the dashboard tab. Your cases load automatically.</p>
+    </li>
+  </ol>
+
+  <p data-bookmark-only><strong>The dashboard only opens on my.uscis.gov.</strong> Anywhere else, the bookmark shows a message and takes you there, and you use it a second time. If it takes you to USCIS without a message, it still has the normal web address, so add the code again.</p>
+  <p><button class="btn" id="sample" type="button">See a sample</button></p>
+
+  <section>
+    <h2>Your privacy</h2>
+    <p>The bookmark or extension reads your cases from my.uscis.gov inside your own browser. It doesn't send them anywhere, and it never sees your password.</p>
+    <p>So it can show what's new, it saves each case's history in your browser, including receipt numbers. On a shared device, press <strong>Clear saved history</strong> at the bottom of the dashboard when you finish.</p>
+    <p>Each time you open it, the bookmark or extension loads the latest dashboard code from <a href="@SITE@">the project website</a>. That's how updates arrive without setting it up again. It also means whoever runs that website could change what runs in your USCIS account, so only use it if you trust them. The code is public on <a href="https://github.com/@REPO@">GitHub</a>, so anyone can check it.</p>
+  </section>
+  <section>
+    <h2>Good to know</h2>
+    <p>It shows cases linked to your own USCIS account, not attorney accounts. It should work in current versions of Chrome, Edge, Firefox and Safari, but has only been tested in Chrome on a Mac. It relies on parts of the USCIS website that can change without notice. Always go by your official notices.</p>
+  </section>
+</main>
+
+<script id="app">
+function caseDashboard(sample) {
+  if (!sample && location.hostname !== 'my.uscis.gov') {
+    alert('Step 1 of 2: Opening USCIS. When the page loads, click this bookmark again to see your cases.');
+    location.href = 'https://my.uscis.gov/';
+    return;
+  }
+
+  const old = document.getElementById('case-dashboard-host');
+  if (old) old.remove();
+
+  const CSS = `
+    dialog { --bg: #f5f7f4; --card: #fff; --ink: #1c2521; --soft: #56635c; --line: #d5dcd6; --accent: #0b6652; --on-accent: #fff; --warn: #8a4b00; --warn-bg: #fff1d9;
+      color-scheme: light dark; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; overscroll-behavior: contain;
+      background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; text-align: left; }
+    @media (prefers-color-scheme: dark) { dialog { --bg: #131916; --card: #1b2320; --ink: #e7eeea; --soft: #a3b1a9; --line: #35413b; --accent: #7fd6bc; --on-accent: #0c231c; --warn: #ffd08a; --warn-bg: #3a2a10; } }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+    header, .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    header { margin-bottom: 4px; }
+    h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.02em; margin: 0 auto 0 0; }
+    .soft { color: var(--soft); }
+    .note { margin: 0 0 24px; }
+    .filters { margin-bottom: 14px; }
+    button, select { font: inherit; font-size: 15px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+    select { min-width: 0; flex: 1 1 auto; text-overflow: ellipsis; }
+    button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    label { margin-left: auto; display: flex; align-items: center; gap: 8px; max-width: 100%; }
+    .table { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; min-width: 860px; border-collapse: collapse; }
+    th, td { padding: 14px 16px; text-align: left; vertical-align: top; }
+    th { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+    th button { border: 0; background: none; font-size: 14px; font-weight: 600; padding: 6px 12px; white-space: nowrap; }
+    tbody tr + tr td { border-top: 1px solid var(--line); }
+    td { font-variant-numeric: tabular-nums; }
+    td small { display: block; font-size: 14px; color: var(--soft); }
+    .form { width: 25%; } .status { width: 35%; }
+    .alert { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 15px; font-weight: 600; }
+    td button { margin-top: 10px; padding: 5px 12px; color: var(--accent); }
+    tbody tr.history td { border-top: 0; padding-top: 0; }
+    .panel { padding: 18px 20px; border-radius: 10px; background: var(--bg); }
+    .panel p { margin: 0 0 16px; max-width: 75ch; }
+    .panel ol { list-style: none; margin: 0; padding: 0; }
+    .panel li { display: grid; grid-template-columns: 190px 1fr; gap: 4px 20px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .panel li small { display: block; }
+    h3 { font-size: 17px; margin: 20px 0 8px; }
+    .panel > h3:first-of-type { margin-top: 0; }
+    details { margin: 10px 0; }
+    summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; }
+    .cat { display: inline-block; margin-right: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; line-height: 1.6; background: var(--card); }
+    .catS, .catD { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .catA, .catH { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+    .catY, .catU { color: var(--soft); border-style: dashed; }
+    .panel .key { margin: 6px 0; }
+    dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 24px; margin: 0 0 12px; }
+    dt { color: var(--soft); font-size: 14px; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    .panel li.doc { display: block; overflow-wrap: anywhere; }
+    .codes { columns: 300px; font-size: 14px; }
+    pre { max-height: 420px; overflow: auto; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .new { margin-left: 8px; padding: 1px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 600; }
+    footer { margin-top: 20px; font-size: 15px; }
+    footer p { margin: 0 0 12px; max-width: 75ch; }
+    .message { padding: 40px 20px; text-align: center; }
+    .note { min-height: 24px; }
+    .signin { max-width: 560px; padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+    .signin h2 { font-size: 21px; line-height: 1.3; margin: 0 0 8px; }
+    .signin p { margin: 0 0 20px; }
+    .signin p:last-child { margin: 20px 0 0; }
+    .signin a { display: inline-block; padding: 11px 20px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+    @media (max-width: 720px) {
+      .wrap { padding: 20px 16px 48px; }
+      h1 { font-size: 21px; }
+      header { gap: 8px; }
+      .note { margin-bottom: 16px; }
+      button, select { min-height: 44px; }
+      select { font-size: 16px; }
+      .filters button { flex: 1 1 auto; padding: 8px 10px; }
+      label { margin: 0; width: 100%; }
+      .table { overflow: visible; background: none; border: 0; border-radius: 0; }
+      table, thead, tbody, tr, td, th { display: block; width: auto; min-width: 0; }
+      thead tr { display: flex; flex-wrap: wrap; align-items: center; margin: 0 -7px 10px; padding-left: 7px; }
+      thead tr::before { content: "Sort by"; flex: 0 0 100%; color: var(--soft); font-size: 15px; }
+      th { padding: 0; border: 0; }
+      th button { padding: 6px 7px; }
+      th:first-child button { margin-left: -7px; }
+      th[aria-sort$=ending] button { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+      tbody tr, tbody tr.history { background: var(--card); border: 1px solid var(--line); padding: 16px; }
+      tbody tr { border-radius: 12px; }
+      tbody tr:not(.history) ~ tr:not(.history) { margin-top: 12px; }
+      tbody tr.history { margin-top: -12px; border-top: 0; border-radius: 0 0 12px 12px; padding-top: 12px; }
+      tbody tr td, tbody tr + tr td { border: 0; padding: 0; }
+      td.form, td.status { width: auto; }
+      td.status { margin: 10px 0 12px; }
+      td[data-label] { display: grid; grid-template-columns: 112px 1fr; padding: 3px 0; font-size: 15px; }
+      td[data-label]::before { content: attr(data-label); color: var(--soft); }
+      td button { width: 100%; }
+      .panel { padding: 14px; }
+      .panel li { grid-template-columns: 1fr; }
+      .panel li > span { color: var(--soft); font-size: 14px; }
+      .signin { padding: 22px 18px; }
+      .signin a { display: block; text-align: center; }
+      td.message { padding: 24px 0; }
+    }
+    [hidden], tbody tr[hidden] { display: none; }`;
+
+  const h = (tag, props, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v);
+    }
+    el.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== ''));
+    return el;
+  };
+  const day = (s) => s ? new Date(s.slice(0, 10) + 'T12:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Unknown';
+  const moment = (s) => s ? new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Unknown';
+  const plain = (s) => new DOMParser().parseFromString(s || '', 'text/html').body.textContent.trim();
+
+  const FINAL = /\b(approved|denied|rejected|withdrawn|terminated|revoked|administratively closed|case (was )?closed|card (was|is being) (mailed|delivered|produced|picked up)|certificate .*issued)\b/i;
+  const NOT_FINAL = /expedite|reschedul|fee waiver|intent to|reopened|reconsider/i;
+
+  const CATS = {
+    S: ['Step', 'A stage in processing your case.'],
+    A: ['Action', 'You may need to attend, reply, pay or check something.'],
+    D: ['Decision', 'An outcome, such as approved, denied, rejected or closed.'],
+    K: ['Check', 'Fingerprints, FBI, database or fraud checks.'],
+    C: ['Card', 'Making or mailing a card or document.'],
+    H: ['Hold', 'Processing was paused or resumed.'],
+    T: ['Transfer', 'The case or its file moved between offices.'],
+    I: ['Info', 'Other records, such as letters, fees, files or data changes.'],
+    Y: ['System', 'A USCIS computer record was saved or changed. Not progress by itself.'],
+    U: ['Unconfirmed', 'A code that is not in the official list.'],
+  };
+  const CODES = new Map('@CODES@'.split('~').map((x) => {
+    const dot = x.indexOf('.');
+    const text = x.slice(dot + 1).replace(/_/g, ' ').replace(/!/g, '/').replace(/\*/g, ',').toLowerCase()
+      .replace(/\b(aao|adit|asc|cis|dob|dos|ead|eoir|fbi|icps|id|imbra|ins|mrz|nbc|ocr-b|osc|poe|uscis|i-?\d+)\b/g, (a) => a.toUpperCase());
+    return [x.slice(1, dot), { cat: x[0], text: text.charAt(0).toUpperCase() + text.slice(1) }];
+  }));
+  const REPORTED = { FTA1: 'more database checks received', IMAG: 'biometrics scheduled', IKA: 'request for evidence', FVV: 'visa number not available', SA: 'approved', H008: 'approved' };
+  const iso = (s) => {
+    const date = new Date(String(s || '').replace(/\+0000$/, 'Z'));
+    return isNaN(date) ? '' : date.toISOString();
+  };
+
+  const toItems = (c, s, docs) => {
+    const items = [];
+    const add = (id, at, cat, title, detail, dateOnly) => { if (at) items.push({ id, at, cat, title, detail: detail || '', dateOnly: Boolean(dateOnly) }); };
+    const title = (s && s.statusTitle) || '';
+    const statusDay = iso(s && s.currentActionCodeDate).slice(0, 10);
+    let statusShown = false;
+    add('filed', iso(c.submissionDate), 'S', 'Case submitted', 'The filing date USCIS has on record.', true);
+    for (const e of c.events || []) {
+      const at = iso(e.eventTimestamp || e.eventDateTime);
+      const made = iso(e.createdAtTimestamp);
+      const saved = iso(e.updatedAtTimestamp);
+      const known = CODES.get(e.eventCode);
+      const guess = REPORTED[e.eventCode];
+      const current = Boolean(title) && s.currentActionCode === e.eventCode && statusDay === at.slice(0, 10);
+      if (current) statusShown = true;
+      const about = known ? CATS[known.cat][1] : guess ? `Not in the official list. Case trackers report it as "${guess}", which is unconfirmed.` : 'Not in the official list, so its meaning is unknown.';
+      add(`event ${e.eventCode} ${at.slice(0, 10)}`, at, known ? known.cat : 'U', `${e.eventCode}: ${known ? known.text : 'Unlisted code'}`, about + (current ? ` Public status: ${title}.` : ''), true);
+      const why = `The USCIS computer system stored its record of the ${day(at)} "${known ? known.text : e.eventCode}" event at this time. The event itself is not new.`;
+      if (made && made !== saved) add(`made ${e.eventCode} ${made}`, made, 'Y', `USCIS saved its ${e.eventCode} entry`, why);
+      add(`saved ${e.eventCode} ${saved}`, saved, 'Y', `USCIS ${made && made !== saved ? 'updated' : 'saved'} its ${e.eventCode} entry`, made && made !== saved ? why.replace('stored', 'updated') : why);
+    }
+    if (title && !statusShown) add(`status ${title} ${statusDay}`, iso(s.currentActionCodeDate), 'I', `Public status: ${title}`, 'What the USCIS website shows for this case.', true);
+    for (const x of (s && s.historicalCaseStatuses) || []) {
+      add(`status ${x.statusTitle} ${iso(x.date).slice(0, 10)}`, iso(x.date), 'I', `Public status: ${x.statusTitle}`, 'An earlier status from the USCIS website.', true);
+      items[items.length - 1].past = true;
+    }
+    for (const n of c.notices || []) add(`notice ${n.actionType} ${iso(n.generationDate)}`, iso(n.generationDate), n.appointmentDateTime ? 'A' : 'I', `USCIS created a notice: ${n.actionType}`, n.appointmentDateTime ? `Appointment on ${day(n.appointmentDateTime)}. Check the notice for the time and place.` : 'Find it in the Documents tab of your USCIS account.');
+    const sent = {};
+    for (const x of docs || []) {
+      const at = iso(x.createDate);
+      const id = `notice ${x.type} ${at}`;
+      if (x.sourceType !== 'USCIS Generated') (sent[at.slice(0, 10)] = sent[at.slice(0, 10)] || []).push(at);
+      else if (!items.some((i) => i.id === id)) add(id, at, 'I', `USCIS created a notice: ${x.type}`, 'Find it in the Documents tab of your USCIS account.');
+    }
+    for (const [date, times] of Object.entries(sent)) add(`files ${date}`, times.sort()[times.length - 1], 'I', `Files you or your attorney sent were added (${times.length})`, 'Each file is listed under Documents below.');
+    add(`change ${c.updatedAtTimestamp}`, iso(c.updatedAtTimestamp), 'Y', 'USCIS changed the case record');
+    return items;
+  };
+
+  const toFacts = (c, s, docs, info, times) => {
+    const yes = (v) => v === undefined || v === null ? '' : v && v !== '0' ? 'Yes' : 'No';
+    const now = s || {}, r = (info && info.receipt_details) || {}, known = CODES.get(now.currentActionCode);
+    return [
+      ['Applicant', c.applicantName], ['Representative', c.representativeName],
+      ['Filed', c.submissionDate && day(c.submissionDate)], ['How it was filed', c.elisChannelType],
+      ['Filing category', r.subtype], ['Office', now.jurisdictionDescription && now.jurisdictionDescription + (now.jurisdiction ? ` (${now.jurisdiction})` : '')],
+      ['Current code', now.currentActionCode && `${now.currentActionCode}${known ? ': ' + known.text : ''}, ${day(iso(now.currentActionCodeDate))}`],
+      ['Record last changed', c.updatedAtTimestamp && moment(c.updatedAtTimestamp)],
+      ['Case closed', yes(c.closed)], ['Action required', yes(c.actionRequired)],
+      ['Evidence requests', c.evidenceRequests && String(c.evidenceRequests.length)], ['Notices', c.notices && String(c.notices.length)],
+      ['Premium processing', yes(c.isPremiumProcessed)], ['Premium fee refunded', yes(now.isPremiumRefunded)],
+      ['Past normal processing time', yes(r.onpt)], ['Military naturalization', yes(r.milnatz)],
+      ['Processing time estimate', sample ? '' : times ? 'See all data below' : 'Not provided by USCIS'],
+      ['Accepted by case systems', yes(c.ackedByAdjudicatorAndCms)], ['USCIS system error', yes(c.cmsFailure)], ['Paper case outside ELIS', yes(c.nonElisPaperFiled)],
+    ].filter((x) => x[1]);
+  };
+
+  const toRow = (c, s, docs, info, times) => {
+    const status = (s && s.statusTitle) || 'Status unavailable';
+    const today = new Date().toLocaleDateString('en-CA');
+    const alerts = [];
+    for (const n of c.notices || []) {
+      const date = (n.appointmentDateTime || '').slice(0, 10);
+      if (date && date >= today) alerts.push(`Appointment on ${day(date)}. Check your notice for the time and place.`);
+    }
+    if ((c.evidenceRequests || []).length) alerts.push('USCIS has an evidence request on this case. Check your notices.');
+    if (c.actionRequired) alerts.push('USCIS says you need to take action.');
+    return {
+      receipt: c.receiptNumber, form: c.formType || 'Unknown form', name: c.formName || '', status, alerts,
+      done: Boolean(c.closed) || (FINAL.test(status) && !NOT_FINAL.test(status)),
+      office: plain(s && (s.jurisdictionDescription || s.jurisdiction)).toLowerCase().replace(/\b[a-z]/g, (x) => x.toUpperCase()) || 'Unknown',
+      filed: c.submissionDate || '', changed: c.updatedAtTimestamp || '',
+      text: plain(s && s.statusText), items: toItems(c, s, docs), facts: toFacts(c, s, docs, info, times), docs: docs || [],
+      raw: { cases: c, case_status: s, documents: docs, receipt_info: info, processing_times: times },
+    };
+  };
+
+  const KEY = 'case-dashboard-history';
+  const remember = (list) => {
+    let saved = {};
+    try { if (!sample) saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+    for (const r of list) {
+      const before = saved[r.receipt];
+      const known = new Set(before ? before.items.map((i) => i.id) : []);
+      for (const i of r.items) i.fresh = Boolean(before) && !known.has(i.id) && !i.past;
+      const count = r.items.filter((i) => i.fresh).length;
+      if (count) r.alerts.push(`${count} new in the history since ${moment(before.checked)}.`);
+      r.items = [...new Map([...(before ? before.items : []), ...r.items].map((i) => [i.id, i])).values()].sort((a, b) => b.at.localeCompare(a.at));
+      saved[r.receipt] = { checked: new Date().toISOString(), items: r.items.map((i) => ({ ...i, fresh: false })) };
+    }
+    try { if (!sample) localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { console.warn('Case history could not be saved', e); }
+    return list;
+  };
+  const explain = (r, item) => {
+    if (!item.id.startsWith('change ')) return item.detail;
+    const near = r.items.filter((i) => i !== item && !i.dateOnly && !i.id.startsWith('change ') && Math.abs(new Date(i.at) - new Date(item.at)) < 60000);
+    return near.length ? `At the same time: ${near.map((i) => i.title).join('; ')}.` : 'Nothing else visible happened in this case at that time (a "silent update"). USCIS does not say whether a person or a computer did it.';
+  };
+
+  const getJSON = async (path, base = '/account/case-service/api/') => {
+    const r = await fetch(base + path, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (r.status === 401) throw new Error('signed-out');
+    if (!r.ok) return null;
+    try { return (await r.json()).data; } catch (e) { return null; }
+  };
+
+  const fetchRows = async (progress) => {
+    if (sample) return remember(sample.map(([c, s]) => toRow(c, s)));
+    const extra = (await getJSON('cases')) || [];
+    const page = await fetch('/account/applicant', { redirect: 'manual', cache: 'no-store' });
+    if (page.type === 'opaqueredirect' || page.status === 401) throw new Error('signed-out');
+    if (!page.ok) throw new Error(`USCIS returned an error (${page.status}). Try again in a few minutes.`);
+    const list = new DOMParser().parseFromString(await page.text(), 'text/html').querySelector('script[data-component-name="CaseCardsApp"]');
+    const found = new Map();
+    const add = (c) => {
+      if (!c || !c.receiptNumber) return;
+      if (!found.has(c.receiptNumber)) found.set(c.receiptNumber, c);
+      (c.concurrentCases || []).forEach(add);
+    };
+    if (list) (JSON.parse(list.textContent).cases || []).forEach(add);
+    extra.forEach(add);
+    if (!list && !found.size) throw new Error('Your case list could not be found. USCIS may have changed its website.');
+    const rows = [];
+    for (const [id, basic] of found) {
+      progress(`Loading case ${rows.length + 1} of ${found.size}...`);
+      const key = encodeURIComponent(id);
+      const optional = (...args) => getJSON(...args).catch(() => null);
+      const [full, now, docs, info, times] = await Promise.all([
+        getJSON('cases/' + key), getJSON('case_status/' + key), getJSON('cases/' + key + '/documents'),
+        optional('receipt_info/' + key, '/secure-messaging/api/case-service/'),
+        optional('cases/' + encodeURIComponent(basic.formType) + '/processing_times/' + key),
+      ]);
+      rows.push(toRow({ ...basic, ...full }, now, docs, info, times));
+    }
+    return remember(rows);
+  };
+
+  const opened = new Set();
+  let rows = [], group = 'all', status = '', sortKey = 'changed', sortDir = -1;
+  const GROUPS = { all: 'All', open: 'In progress', done: 'Completed' };
+  const COLUMNS = { form: 'Form', status: 'Status', office: 'Office', filed: 'Filed', changed: 'Last changed' };
+  const inGroup = (r, g) => g === 'all' || (g === 'done') === r.done;
+
+  const groupButtons = Object.keys(GROUPS).map((g) => h('button', { type: 'button', onclick: () => { group = g; render(); } }));
+  const statusSelect = h('select', { onchange: () => { status = statusSelect.value; render(); } });
+  const heads = Object.entries(COLUMNS).map(([key, label]) => h('th', { scope: 'col' }, h('button', {
+    type: 'button', onclick: () => {
+      if (sortKey === key) sortDir = -sortDir;
+      else { sortKey = key; sortDir = key === 'filed' || key === 'changed' ? -1 : 1; }
+      render();
+    } }, label)));
+  const tbody = h('tbody');
+  const note = h('p', { class: 'soft note', role: 'status' });
+  const refresh = h('button', { type: 'button', onclick: () => load() }, 'Refresh');
+  const results = h('div', {},
+    h('div', { class: 'filters' }, groupButtons, h('label', {}, 'Status', statusSelect)),
+    h('div', { class: 'table' }, h('table', {}, h('thead', {}, h('tr', {}, heads)), tbody)),
+    h('footer', { class: 'soft' },
+      h('p', {}, 'USCIS only shows the latest change to a case record. This browser saves each change it sees, so the history grows every time you check. USCIS does not say who made a change, or whether it was a person or a computer.'),
+      h('p', {}, 'Code meanings come from the U.S. government NIEM code list. The categories are ours. Dashboard version @VERSION@.'),
+      h('details', { ontoggle: (e) => {
+        if (e.target.childElementCount > 1) return;
+        for (const [k, c] of Object.entries(CATS)) {
+          const codes = [...CODES].filter((x) => x[1].cat === k);
+          if (codes.length) e.target.append(h('h3', {}, `${c[0]} (${codes.length})`), h('p', {}, c[1]), h('ul', { class: 'codes' }, codes.map((x) => h('li', {}, h('b', {}, x[0]), ' ' + x[1].text))));
+        }
+      } }, h('summary', {}, `All ${CODES.size} event codes by category`)),
+      h('button', { type: 'button', onclick: () => {
+        try { localStorage.removeItem(KEY); note.textContent = 'Saved history cleared from this browser.'; } catch (e) { note.textContent = 'Saved history could not be cleared.'; }
+      } }, 'Clear saved history')));
+
+  const render = () => {
+    Object.keys(GROUPS).forEach((g, i) => {
+      groupButtons[i].textContent = `${GROUPS[g]} (${rows.filter((r) => inGroup(r, g)).length})`;
+      groupButtons[i].setAttribute('aria-pressed', String(g === group));
+    });
+    const titles = [...new Set(rows.filter((r) => inGroup(r, group)).map((r) => r.status))].sort();
+    if (!titles.includes(status)) status = '';
+    statusSelect.replaceChildren(h('option', { value: '' }, 'Any status'), ...titles.map((t) => h('option', { value: t }, t)));
+    statusSelect.value = status;
+    Object.keys(COLUMNS).forEach((key, i) => {
+      const on = key === sortKey;
+      heads[i].setAttribute('aria-sort', on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none');
+      heads[i].firstChild.textContent = COLUMNS[key] + (on ? (sortDir > 0 ? ' ↑' : ' ↓') : '');
+    });
+    const shown = rows.filter((r) => inGroup(r, group) && (!status || r.status === status))
+      .sort((a, b) => sortDir * a[sortKey].localeCompare(b[sortKey], undefined, { numeric: true }) || a.receipt.localeCompare(b.receipt));
+    tbody.replaceChildren(...shown.flatMap((r) => {
+      const history = h('tr', { class: 'history' }, h('td', { colspan: '5' }, h('div', { class: 'panel' },
+        r.text ? h('p', {}, r.text) : '',
+        h('h3', {}, `History (${r.items.length})`),
+        h('ol', {}, r.items.map((i) => {
+          const cat = i.cat || (/^(saved|change) /.test(i.id) ? 'Y' : 'I');
+          return h('li', {},
+            h('span', {}, i.dateOnly ? day(i.at) : moment(i.at)),
+            h('div', {}, h('b', { class: 'cat cat' + cat }, CATS[cat][0]), i.title, i.fresh ? h('span', { class: 'new' }, 'New') : '', h('small', {}, explain(r, i))));
+        })),
+        h('details', {}, h('summary', {}, 'What the labels mean'),
+          Object.entries(CATS).map(([k, c]) => h('p', { class: 'key' }, h('b', { class: 'cat cat' + k }, c[0]), c[1]))),
+        h('h3', {}, 'Case details'),
+        h('dl', {}, r.facts.map((f) => h('div', {}, h('dt', {}, f[0]), h('dd', {}, f[1])))),
+        h('p', { class: 'soft' }, 'USCIS does not document these fields, so some labels are our best reading of them.'),
+        r.docs.length ? h('details', {}, h('summary', {}, `Documents (${r.docs.length})`),
+          h('ul', {}, r.docs.map((x) => h('li', { class: 'doc' }, `${x.type}, ${x.sourceType === 'USCIS Generated' ? 'from USCIS' : 'sent by you or your attorney'}`, h('small', {}, `${x.fileName}, ${moment(iso(x.createDate))}`))))) : '',
+        h('details', {}, h('summary', {}, 'All data from USCIS'),
+          h('p', { class: 'soft' }, 'Everything the USCIS APIs returned for this case. These are internal fields, so do not act on them. For example, "areAllGroupMembersAuthorizedForTravel" does not mean you have permission to travel. This includes personal details, so take care when sharing screenshots.'),
+          h('pre', { tabindex: '0' }, JSON.stringify(r.raw, null, 2))))));
+      history.hidden = !opened.has(r.receipt);
+      const label = () => history.hidden ? 'History and details' : 'Hide details';
+      const toggle = h('button', { type: 'button', 'aria-expanded': String(!history.hidden), onclick: () => {
+        history.hidden = !history.hidden;
+        if (history.hidden) opened.delete(r.receipt); else opened.add(r.receipt);
+        toggle.textContent = label();
+        toggle.setAttribute('aria-expanded', String(!history.hidden));
+      } }, label());
+      return [h('tr', {},
+        h('td', { class: 'form' }, h('strong', {}, r.form), h('small', {}, r.name), h('small', {}, r.receipt)),
+        h('td', { class: 'status' }, r.status, h('small', {}, r.done ? 'Completed' : 'In progress'), r.alerts.map((a) => h('p', { class: 'alert' }, a)), toggle),
+        h('td', { 'data-label': 'Office' }, r.office), h('td', { 'data-label': 'Filed' }, day(r.filed)), h('td', { 'data-label': 'Last changed' }, moment(r.changed))), history];
+    }));
+    if (!shown.length) tbody.append(h('tr', {}, h('td', { colspan: '5', class: 'message soft' }, rows.length ? 'No cases match this filter.' : 'No cases are linked to this USCIS account.')));
+  };
+
+  let returning = false;
+  const signInLink = h('a', { href: 'https://my.uscis.gov/account/applicant', target: '_blank', rel: 'noopener', onclick: () => { returning = true; }, onauxclick: () => { returning = true; } }, 'Sign in to USCIS');
+  const signIn = h('section', { class: 'signin' },
+    h('h2', {}, 'Sign in to see your cases'),
+    h('p', {}, 'You are not signed in to USCIS. The button below opens the sign-in page in a new tab.'),
+    signInLink,
+    h('p', {}, h('strong', {}, 'After you sign in, come back to this tab.'), ' Your cases will load automatically.'));
+  signIn.hidden = true;
+
+  const load = async () => {
+    refresh.disabled = true;
+    note.textContent = signIn.hidden ? 'Loading your cases...' : 'Checking whether you are signed in...';
+    try {
+      rows = await fetchRows((t) => { note.textContent = t; });
+      results.hidden = false;
+      signIn.hidden = true;
+      returning = false;
+      render();
+      note.textContent = (sample ? 'Sample data, not real cases. ' : '') + `Unofficial view. Checked ${moment(new Date().toISOString())}.`;
+    } catch (e) {
+      if (e.message === 'signed-out') {
+        note.textContent = returning ? 'You are still signed out. Finish signing in, then come back to this tab.' : '';
+        results.hidden = true;
+        signIn.hidden = false;
+      } else note.textContent = e instanceof TypeError ? 'Could not reach USCIS. Check your connection, then press Refresh.' : e.message;
+    }
+    refresh.disabled = false;
+  };
+
+  const host = h('div', { id: 'case-dashboard-host' });
+  const root = host.attachShadow({ mode: 'open' });
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(CSS);
+  root.adoptedStyleSheets = [sheet];
+  const dialog = h('dialog', { 'aria-label': 'My USCIS cases', onclose: () => host.remove() },
+    h('div', { class: 'wrap' },
+      h('header', {}, h('h1', {}, 'My USCIS cases'), refresh, h('button', { type: 'button', onclick: () => dialog.close() }, 'Close')),
+      note, signIn, results));
+  results.hidden = true;
+  root.append(dialog);
+  document.body.append(host);
+  dialog.showModal();
+  const onReturn = () => {
+    if (host.isConnected && returning && !signIn.hidden && !refresh.disabled && document.visibilityState === 'visible') load();
+  };
+  document.addEventListener('visibilitychange', onReturn);
+  window.addEventListener('focus', onReturn);
+  load();
+}
+</script>
+
+<script id="extension-files" type="application/json">@EXTENSION_FILES@</script>
+
+<script id="loader" type="text/plain">@LOADER@</script>
+
+<script>
+  const bookmark = document.getElementById('bookmark');
+  const code = document.getElementById('loader').textContent.trim();
+  bookmark.href = code;
+
+  let method = 'computer';
+  const pick = (device) => {
+    const shown = device === 'computer' ? method : device;
+    document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== shown; });
+    document.querySelectorAll('[data-device]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.device === device)));
+    document.querySelectorAll('[data-method]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.method === method)));
+    document.querySelector('.methods').hidden = device !== 'computer';
+    document.querySelector('[data-bookmark-only]').hidden = shown === 'extension';
+  };
+  document.querySelectorAll('[data-method]').forEach((el) => el.addEventListener('click', () => { method = el.dataset.method; pick('computer'); }));
+  document.querySelectorAll('[data-device]').forEach((el) => el.addEventListener('click', () => pick(el.dataset.device)));
+  document.querySelector('.devices').hidden = false;
+  pick(/android/i.test(navigator.userAgent) ? 'android' : /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'iphone' : 'computer');
+
+  document.querySelectorAll('.copy').forEach((el) => el.addEventListener('click', async () => {
+    const text = code;
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.readOnly = true;
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.append(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    let copied = document.execCommand('copy');
+    area.remove();
+    if (!copied) { try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { copied = false; } }
+    el.textContent = copied ? 'Copied' : 'Copy code';
+    const item = el.closest('li');
+    if (!copied && !item.querySelector('.code')) {
+      const box = document.createElement('textarea');
+      box.className = 'code';
+      box.readOnly = true;
+      box.value = text;
+      box.setAttribute('aria-label', 'Bookmark code');
+      box.addEventListener('focus', () => box.select());
+      item.append(box);
+    }
+    item.querySelector('[role=status]').textContent = copied ? 'Copied. Go on to step 2.' : 'Copying did not work. Tap the box below, choose Select All, then Copy.';
+  }));
+
+  bookmark.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('hint').textContent = 'Drag this button up to your bookmarks bar instead of clicking it.';
+  });
+
+  const makeZip = (files) => {
+    const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+    const crc = (bytes) => { let c = 0xFFFFFFFF; for (const b of bytes) c = table[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const pack = (...fields) => Uint8Array.from(fields.flatMap(([size, value]) => Array.from({ length: size }, (_, i) => (value >>> (8 * i)) & 255)));
+    const parts = [], list = [];
+    let offset = 0, listSize = 0;
+    for (const [path, bytes] of files) {
+      const name = new TextEncoder().encode(path);
+      const about = [[2, 20], [2, 0], [2, 0], [2, 0], [2, 23944], [4, crc(bytes)], [4, bytes.length], [4, bytes.length], [2, name.length], [2, 0]];
+      const entry = pack([4, 0x02014B50], [2, 20], ...about, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]);
+      parts.push(pack([4, 0x04034B50], ...about), name, bytes);
+      list.push(entry, name);
+      offset += 30 + name.length + bytes.length;
+      listSize += entry.length + name.length;
+    }
+    return new Blob([...parts, ...list, pack([4, 0x06054B50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, listSize], [4, offset], [2, 0])], { type: 'application/zip' });
+  };
+  const extensionZip = () => {
+    const files = JSON.parse(document.getElementById('extension-files').textContent);
+    files['dashboard.js'] = '// Built from uscis-case-dashboard.html. Runs only on my.uscis.gov.\n(() => {\n' + caseDashboard + '\ncaseDashboard();\n})();\n';
+    return makeZip(Object.entries(files).map(([name, data]) => ['uscis-extension/' + name, data.base64 ? Uint8Array.from(atob(data.base64), (c) => c.charCodeAt(0)) : new TextEncoder().encode(data)]));
+  };
+  const inArtifact = Boolean(window.claude && window.claude.use);
+  const artifactDownloads = inArtifact ? window.claude.use('downloads').catch(() => null) : null;
+  document.getElementById('download').addEventListener('click', async (e) => {
+    const status = e.target.closest('li').querySelector('[role=status]');
+    const keep = ' Unzip it and keep the folder somewhere permanent, such as Documents. The extension stops working if you move or delete it.';
+    try {
+      if (inArtifact) {
+        const downloads = await artifactDownloads;
+        if (!downloads) throw new Error('unavailable');
+        await downloads.save({ filename: 'uscis-extension.zip', data: extensionZip() });
+      } else {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(extensionZip());
+        link.download = 'uscis-extension.zip';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      }
+      status.textContent = 'Downloaded.' + keep;
+    } catch (error) {
+      status.textContent = error && error.code === 'declined' ? 'Download canceled. Click the button to try again.' : 'The download did not work here. Try another browser, or ask the person who sent you this page for uscis-extension.zip.';
+    }
+  });
+
+  const inDays = (n) => new Date(Date.now() + n * 864e5).toISOString();
+  const sampleCase = (n, formType, formName, filed, changed, code, statusTitle, office, more) => [
+    { receiptNumber: 'IOE000000000' + n, formType, formName, submissionDate: inDays(-filed), updatedAtTimestamp: inDays(-changed),
+      events: [{ eventCode: code, eventTimestamp: inDays(-changed), createdAtTimestamp: inDays(1 - changed), updatedAtTimestamp: inDays(1 - changed) }], notices: [], ...more },
+    { statusTitle, statusText: 'This is where the full USCIS status message appears.', jurisdictionDescription: office }];
+  document.getElementById('sample').addEventListener('click', () => caseDashboard([
+    sampleCase(1, 'I-485', 'Application to Register Permanent Residence or Adjust Status', 40, 3, 'IAF', 'Case Was Received and A Receipt Notice Was Sent', 'NATIONAL BENEFITS CENTER',
+      { notices: [{ actionType: 'Appointment Scheduled', generationDate: inDays(-3), appointmentDateTime: inDays(9) }] }),
+    sampleCase(2, 'I-765', 'Application for Employment Authorization', 40, 12, 'IAF', 'Case Was Received and A Receipt Notice Was Sent', 'NATIONAL BENEFITS CENTER'),
+    sampleCase(3, 'I-131', 'Application for Travel Documents', 200, 1, 'IKA', 'Request for Initial Evidence Was Sent', 'NEBRASKA SERVICE CENTER', { evidenceRequests: [{}] }),
+    sampleCase(4, 'I-140', 'Immigrant Petition for Alien Workers', 420, 300, 'DA', 'Case Was Approved', 'TEXAS SERVICE CENTER', { closed: true, events: [['IAF', 420], ['IK', 380], ['HA', 340], ['DA', 300]].map(([eventCode, n]) => ({ eventCode, eventTimestamp: inDays(-n) })) }),
+    sampleCase(5, 'I-539', 'Application to Extend/Change Nonimmigrant Status', 700, 610, 'EA', 'Case Was Denied', 'VERMONT SERVICE CENTER'),
+    sampleCase(6, 'I-90', 'Application to Replace Permanent Resident Card', 90, 20, 'IAF', 'Expedite Request Denied', 'NATIONAL BENEFITS CENTER'),
+  ]));
+</script>
+</body>
+</html>

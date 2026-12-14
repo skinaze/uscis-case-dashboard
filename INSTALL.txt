@@ -1,0 +1,24 @@
+My USCIS Cases (unofficial)
+Works in Chrome and Edge on a computer. Not affiliated with USCIS.
+
+INSTALL
+1. Unzip this folder and put it somewhere permanent, such as Documents.
+   The extension stops working if you move or delete the folder.
+2. Open chrome://extensions (in Edge: edge://extensions).
+3. Turn on Developer mode, and leave it on.
+4. Click "Load unpacked" and choose the uscis-extension folder.
+5. Click the puzzle-piece icon in the toolbar and pin "My USCIS Cases".
+
+USE
+Click the icon. USCIS opens and your cases load on top of it.
+If you are signed out, click "Sign in to USCIS", sign in, then go back to
+the dashboard tab. Your cases load automatically.
+
+PRIVACY
+The extension can only access my.uscis.gov. It reads your cases inside your
+own browser, sends them nowhere else and never sees your password.
+It saves each case's history in your browser, including receipt numbers.
+On a shared computer, press "Clear saved history" when you finish.
+Each time, it loads the latest dashboard from @SITE@
+so updates arrive on their own. If that fails, it uses the copy in this folder.
+Only install it if you trust whoever runs that website.

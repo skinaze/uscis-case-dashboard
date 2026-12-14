@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "My USCIS Cases (unofficial)",
+  "version": "1.2.0",
+  "description": "Shows all the cases on your own USCIS account in one place. Not affiliated with USCIS.",
+  "minimum_chrome_version": "111",
+  "action": { "default_title": "My USCIS Cases" },
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["scripting"],
+  "host_permissions": ["https://my.uscis.gov/*"]
+}
