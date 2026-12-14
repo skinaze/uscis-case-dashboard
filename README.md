@@ -54,3 +54,7 @@ node --test tests/dashboard.test.mjs
 - **`tests/check_uscis.py`** makes three signed-out requests to my.uscis.gov. It fails if USCIS adds a security policy that could block the bookmark, or changes the sign-in redirect or the case API. It also runs every Monday, and GitHub emails you if it fails. Publishing doesn't wait for it, so a fix can still go out after USCIS changes something.
 
 Not covered automatically: real signed-in data, which needs your own login, and real phones.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
