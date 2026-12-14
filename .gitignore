@@ -1,0 +1,8 @@
+# Built output
+_site/
+
+# Local only, never published
+private/
+uscis-extension/
+github-repo/
+.DS_Store
