@@ -1,8 +1,16 @@
-name: Weekly USCIS check
+name: USCIS check
 
 # Catches USCIS website changes that would break the bookmark, such as a new
-# security policy or moved endpoints. GitHub emails you if this check fails.
+# security policy or moved endpoints. It runs on every pull request, on every
+# commit that lands on the default branch, and every Monday. GitHub emails you
+# if it fails.
+#
+# Publishing does not wait for this check. If USCIS changes something, the fix
+# still needs to be able to go out.
 on:
+  push:
+    branches: [main, master]
+  pull_request:
   schedule:
     - cron: '0 15 * * 1'
   workflow_dispatch:
@@ -11,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  uscis-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
