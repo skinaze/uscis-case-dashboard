@@ -24,12 +24,14 @@ export function makeFakeUscis() {
     submissionDate: days(-40).slice(0, 10), closed: false, actionRequired: true, notices: [], addendums: [],
     evidenceRequests: [{ id: 'rfe-1' }],
     events: [
-      { eventCode: 'IAF', eventTimestamp: days(-40), createdAtTimestamp: days(-40), updatedAtTimestamp: days(-40) },
+      // A plain date: USCIS sends these as midnight UTC.
+      { eventCode: 'IAF', eventTimestamp: `${days(-40).slice(0, 10)}T00:00:00.000Z`, createdAtTimestamp: days(-40), updatedAtTimestamp: days(-40) },
       // Like the real approved case: USCIS re-saves an SA entry at each sign-in, so its updated time keeps moving
       // (here: 10 minutes before each request). Two more SA entries share the exact same time.
       { eventId: 'sa-3', eventCode: 'SA', eventTimestamp: days(-6), createdAtTimestamp: days(-2), get updatedAtTimestamp() { return new Date(Date.now() - 6e5 - Math.random() * 1e3).toISOString(); } },
-      { eventId: 'sa-1', eventCode: 'SA', eventTimestamp: days(-6), createdAtTimestamp: days(-6), updatedAtTimestamp: days(-6) },
-      { eventId: 'sa-2', eventCode: 'SA', eventTimestamp: days(-6), createdAtTimestamp: new Date(Date.parse(days(-6)) + 75).toISOString(), updatedAtTimestamp: new Date(Date.parse(days(-6)) + 75).toISOString() },
+      // A real time: 02:43 UTC is the evening before in the Americas, like the real approval.
+      { eventId: 'sa-1', eventCode: 'SA', eventTimestamp: `${days(-6).slice(0, 10)}T02:43:10.000Z`, createdAtTimestamp: days(-6), updatedAtTimestamp: days(-6) },
+      { eventId: 'sa-2', eventCode: 'SA', eventTimestamp: `${days(-6).slice(0, 10)}T02:43:10.000Z`, createdAtTimestamp: new Date(Date.parse(days(-6)) + 75).toISOString(), updatedAtTimestamp: new Date(Date.parse(days(-6)) + 75).toISOString() },
     ],
   };
   const i140 = {
@@ -40,7 +42,7 @@ export function makeFakeUscis() {
   const status = {
     IOE0000000101: { statusTitle: 'Case Was Received and A Receipt Notice Was Sent', statusText: 'Received. <img src=x onerror="window.__hacked=1"><script>window.__hacked=1</script>', currentActionCode: 'IAF', currentActionCodeDate: i485.events[0].eventTimestamp, jurisdiction: 'NBC', jurisdictionDescription: 'NATIONAL BENEFITS CENTER', historicalCaseStatuses: [] },
     IOE0000000102: { statusTitle: 'Request for Initial Evidence Was Sent', statusText: 'We sent a request.', currentActionCode: 'IK', currentActionCodeDate: days(-6), jurisdiction: 'NBC', jurisdictionDescription: 'NATIONAL BENEFITS CENTER', historicalCaseStatuses: [] },
-    IOE0000000103: { statusTitle: 'Case Was Approved', statusText: 'Approved.', currentActionCode: 'DA', currentActionCodeDate: days(-300), jurisdiction: 'TSC', jurisdictionDescription: 'TEXAS SERVICE CENTER', historicalCaseStatuses: [{ statusTitle: 'Case Was Received', date: days(-400) }] },
+    IOE0000000103: { statusTitle: 'Case Was Approved', statusText: 'Approved.', currentActionCode: 'DA', currentActionCodeDate: days(-300), jurisdiction: 'TSC', jurisdictionDescription: 'TEXAS SERVICE CENTER', historicalCaseStatuses: [{ statusTitle: 'Case Was Received', date: '11-24-2025 00:00:00' }] },
   };
   const docs = {
     IOE0000000101: [

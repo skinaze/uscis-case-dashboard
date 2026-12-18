@@ -280,7 +280,13 @@ function caseDashboard(sample) {
     el.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== ''));
     return el;
   };
-  const day = (s) => s ? new Date(s.slice(0, 10) + 'T12:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Unknown';
+  // USCIS sends plain dates as a date or as midnight UTC. Those keep their own day; real times use the local time zone.
+  const isPlainDate = (s) => /^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?(Z|[+-]00:?00)?)?$/.test(String(s || ''));
+  const day = (s) => {
+    if (!s) return 'Unknown';
+    const date = isPlainDate(s) ? new Date(String(s).slice(0, 10) + 'T12:00:00') : new Date(String(s).replace(/\+0000$/, 'Z'));
+    return isNaN(date) ? 'Unknown' : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  };
   const moment = (s) => s ? new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Unknown';
   const plain = (s) => new DOMParser().parseFromString(s || '', 'text/html').body.textContent.trim();
 
@@ -307,6 +313,9 @@ function caseDashboard(sample) {
   }));
   const REPORTED = { FTA1: 'more database checks received', IMAG: 'biometrics scheduled', IKA: 'request for evidence', FVV: 'visa number not available', SA: 'approved', H008: 'approved' };
   const iso = (s) => {
+    // Earlier statuses come as US-style plain dates ("12-11-2026 00:00:00"), which browsers read differently. Keep the day as sent.
+    const us = String(s || '').match(/^(\d{2})-(\d{2})-(\d{4})(?:[ T]\d{2}:\d{2}:\d{2})?$/);
+    if (us) return `${us[3]}-${us[1]}-${us[2]}T00:00:00.000Z`;
     const date = new Date(String(s || '').replace(/\+0000$/, 'Z'));
     return isNaN(date) ? '' : date.toISOString();
   };
@@ -335,7 +344,7 @@ function caseDashboard(sample) {
       const current = Boolean(title) && s.currentActionCode === e.eventCode && statusDay === at.slice(0, 10);
       if (current) statusShown = true;
       const about = known ? CATS[known.cat][1] : guess ? `Not in the official list. Case trackers report it as "${guess}", which is unconfirmed.` : 'Not in the official list, so its meaning is unknown.';
-      add(eventId, at, known ? known.cat : 'U', `${e.eventCode}: ${known ? known.text : 'Unlisted code'}`, about + (current ? ` Public status: ${title}.` : '') + note, true);
+      add(eventId, at, known ? known.cat : 'U', `${e.eventCode}: ${known ? known.text : 'Unlisted code'}`, about + (current ? ` Public status: ${title}.` : '') + note, isPlainDate(at));
       const why = `The USCIS computer system stored its record of the ${day(at)} "${known ? known.text : e.eventCode}" event at this time. The event itself is not new.`;
       add(`saved ${e.eventCode} ${made}`, made, 'Y', `USCIS saved its ${e.eventCode} entry`, why);
     }

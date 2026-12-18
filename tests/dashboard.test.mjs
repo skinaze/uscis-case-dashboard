@@ -49,7 +49,7 @@ const history = (form) => page.run((f) => {
   const r = document.getElementById('case-dashboard-host').shadowRoot;
   const tr = [...r.querySelectorAll('tbody tr:not(.history)')].find((x) => x.querySelector('strong').textContent === f);
   return [...tr.nextElementSibling.querySelectorAll('ol li')].map((li) => ({
-    label: li.querySelector('.cat').textContent, title: li.children[1].childNodes[1].textContent,
+    when: li.children[0].textContent, label: li.querySelector('.cat').textContent, title: li.children[1].childNodes[1].textContent,
     detail: li.querySelector('small').textContent, isNew: Boolean(li.querySelector('.new')),
   }));
 }, form);
@@ -158,6 +158,35 @@ test('an entry USCIS re-saves on its own (as at each sign-in) is explained once,
   assert.ok(items.some((i) => i.title.startsWith('SA:') && /USCIS last re-saved this entry on .+ for example when you sign in/.test(i.detail)));
   assert.equal((await rows()).find((r) => r.form === 'I-765').alerts.filter((a) => a.includes('new in the history')).length, 0);
 });
+
+for (const timezoneId of ['America/Los_Angeles', 'Asia/Shanghai']) {
+  test(`dates in ${timezoneId}: event times in local time, plain dates keep their day`, { skip }, async () => {
+    await page.send('Emulation.setTimezoneOverride', { timezoneId });
+    try {
+      await page.run(() => document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').click());
+      await page.waitFor(() => !document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').disabled);
+      const expected = await page.run(() => {
+        const r = document.getElementById('case-dashboard-host').shadowRoot;
+        const panel = [...r.querySelectorAll('tbody tr:not(.history)')].find((x) => x.querySelector('strong').textContent === 'I-765').nextElementSibling;
+        const events = JSON.parse(panel.querySelector('pre').textContent).cases.events;
+        const evening = events.find((e) => e.eventId === 'sa-1').eventTimestamp;
+        const asDate = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        return {
+          evening: new Date(evening).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+          plain: asDate(events.find((e) => e.eventCode === 'IAF').eventTimestamp.slice(0, 10)),
+          usStyle: asDate('2025-11-24'),
+        };
+      });
+      const items = await history('I-765');
+      const sa = items.filter((i) => i.title.startsWith('SA:')).map((i) => i.when);
+      assert.ok(sa.includes(expected.evening), `SA should show ${expected.evening}, got ${sa.join(' / ')}`);
+      assert.equal(items.find((i) => i.title.startsWith('IAF:')).when, expected.plain, 'a midnight-UTC date keeps its own day');
+      assert.equal((await history('I-140')).find((i) => i.title === 'Public status: Case Was Received').when, expected.usStyle, 'a US-style date (11-24-2025) keeps its own day, with no time');
+    } finally {
+      await page.send('Emulation.setTimezoneOverride', { timezoneId: '' });
+    }
+  });
+}
 
 test('two events with the same code on the same day are both listed', { skip }, async () => {
   assert.equal((await history('I-485')).filter((i) => i.title.startsWith('FTA0:')).length, 2);
