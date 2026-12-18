@@ -145,15 +145,17 @@ test('case details and raw data come from all five USCIS APIs', { skip }, async 
     '/account/case-service/api/cases/I-765/processing_times/IOE0000000102']) assert.ok(requested.has(p), p);
 });
 
-test('an entry USCIS re-stamps on every check is explained once, not added as new each time', { skip }, async () => {
+test('an entry USCIS re-saves on its own (as at each sign-in) is explained once, not added as new each time', { skip }, async () => {
   for (let i = 0; i < 2; i++) {
     await page.run(() => document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').click());
     await page.waitFor(() => !document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').disabled);
   }
   const items = await history('I-765');
-  assert.deepEqual(items.filter((i) => i.title.startsWith('USCIS updated its SA entry')).map((i) => i.title), [], 'no entry per check');
-  assert.equal(items.filter((i) => i.isNew).length, 0, 'nothing marked new when only the check itself changed');
-  assert.match(items.find((i) => i.title.startsWith('SA:')).detail, /USCIS updates this entry each time the case is checked/);
+  assert.deepEqual(items.filter((i) => i.title.startsWith('USCIS updated its')).map((i) => i.title), [], 'no entry per re-save');
+  assert.equal(items.filter((i) => i.title === 'USCIS saved its SA entry').length, 3, 'one creation entry per SA event');
+  assert.equal(items.filter((i) => i.title.startsWith('SA:')).length, 3, 'all three SA events, two of them at the same moment');
+  assert.equal(items.filter((i) => i.isNew).length, 0, 'nothing marked new when only re-save times changed');
+  assert.ok(items.some((i) => i.title.startsWith('SA:') && /USCIS last re-saved this entry on .+ for example when you sign in/.test(i.detail)));
   assert.equal((await rows()).find((r) => r.form === 'I-765').alerts.filter((a) => a.includes('new in the history')).length, 0);
 });
 

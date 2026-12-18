@@ -311,11 +311,8 @@ function caseDashboard(sample) {
     return isNaN(date) ? '' : date.toISOString();
   };
 
-  // since: when this check started, minus a margin. USCIS stamps some entries with the time they are requested,
-  // so a time after this belongs to the check itself, not to anything USCIS did with the case.
-  const toItems = (c, s, docs, since) => {
+  const toItems = (c, s, docs) => {
     const items = [];
-    const byCheck = (time) => Boolean(since && time && Date.parse(time) > since);
     const add = (id, at, cat, title, detail, dateOnly) => { if (at) items.push({ id, at, cat, title, detail: detail || '', dateOnly: Boolean(dateOnly) }); };
     const title = (s && s.statusTitle) || '';
     const statusDay = iso(s && s.currentActionCodeDate).slice(0, 10);
@@ -325,26 +322,22 @@ function caseDashboard(sample) {
     const events = [...(c.events || [])].sort((a, b) => iso(a.eventTimestamp || a.eventDateTime).localeCompare(iso(b.eventTimestamp || b.eventDateTime)) || String(a.eventId).localeCompare(String(b.eventId)));
     for (const e of events) {
       const at = iso(e.eventTimestamp || e.eventDateTime);
-      const made = iso(e.createdAtTimestamp);
       const saved = iso(e.updatedAtTimestamp);
+      const made = iso(e.createdAtTimestamp) || saved;
       let eventId = `event ${e.eventCode} ${at.slice(0, 10)}`;
       sameDay[eventId] = (sameDay[eventId] || 0) + 1;
       if (sameDay[eventId] > 1) eventId += ` #${sameDay[eventId]}`;
-      const madeByCheck = byCheck(made), savedByCheck = byCheck(saved);
-      const note = madeByCheck ? ' USCIS created this entry when the case was checked, so that time is not listed.'
-        : savedByCheck ? ' USCIS updates this entry each time the case is checked, so those updates are not listed.' : '';
+      // USCIS re-saves some entries on its own, for example when you sign in. Each re-save gets a new time,
+      // so listing them would add a step on every sign-in. Only the creation is listed; the latest re-save is explained.
+      const note = made && saved && saved !== made ? ` USCIS last re-saved this entry on ${moment(saved)}. It does this on its own, for example when you sign in, so re-saves are not listed as steps.` : '';
       const known = CODES.get(e.eventCode);
       const guess = REPORTED[e.eventCode];
       const current = Boolean(title) && s.currentActionCode === e.eventCode && statusDay === at.slice(0, 10);
       if (current) statusShown = true;
       const about = known ? CATS[known.cat][1] : guess ? `Not in the official list. Case trackers report it as "${guess}", which is unconfirmed.` : 'Not in the official list, so its meaning is unknown.';
       add(eventId, at, known ? known.cat : 'U', `${e.eventCode}: ${known ? known.text : 'Unlisted code'}`, about + (current ? ` Public status: ${title}.` : '') + note, true);
-      if (savedByCheck) Object.assign(items[items.length - 1], { restamped: e.eventCode });
       const why = `The USCIS computer system stored its record of the ${day(at)} "${known ? known.text : e.eventCode}" event at this time. The event itself is not new.`;
-      if (madeByCheck) continue;
-      if (savedByCheck) { add(`made ${e.eventCode} ${made}`, made, 'Y', `USCIS saved its ${e.eventCode} entry`, why); continue; }
-      if (made && made !== saved) add(`made ${e.eventCode} ${made}`, made, 'Y', `USCIS saved its ${e.eventCode} entry`, why);
-      add(`saved ${e.eventCode} ${saved}`, saved, 'Y', `USCIS ${made && made !== saved ? 'updated' : 'saved'} its ${e.eventCode} entry`, made && made !== saved ? why.replace('stored', 'updated') : why);
+      add(`saved ${e.eventCode} ${made}`, made, 'Y', `USCIS saved its ${e.eventCode} entry`, why);
     }
     if (title && !statusShown) add(`status ${title} ${statusDay}`, iso(s.currentActionCodeDate), 'I', `Public status: ${title}`, 'What the USCIS website shows for this case.', true);
     for (const x of (s && s.historicalCaseStatuses) || []) {
@@ -382,7 +375,7 @@ function caseDashboard(sample) {
     ].filter((x) => x[1]);
   };
 
-  const toRow = (c, s, docs, info, times, since) => {
+  const toRow = (c, s, docs, info, times) => {
     const status = (s && s.statusTitle) || 'Status unavailable';
     const today = new Date().toLocaleDateString('en-CA');
     const alerts = [];
@@ -397,7 +390,7 @@ function caseDashboard(sample) {
       done: Boolean(c.closed) || (FINAL.test(status) && !NOT_FINAL.test(status)),
       office: plain(s && (s.jurisdictionDescription || s.jurisdiction)).toLowerCase().replace(/\b[a-z]/g, (x) => x.toUpperCase()) || 'Unknown',
       filed: c.submissionDate || '', changed: c.updatedAtTimestamp || '',
-      text: plain(s && s.statusText), items: toItems(c, s, docs, since), facts: toFacts(c, s, docs, info, times), docs: docs || [],
+      text: plain(s && s.statusText), items: toItems(c, s, docs), facts: toFacts(c, s, docs, info, times), docs: docs || [],
       raw: { cases: c, case_status: s, documents: docs, receipt_info: info, processing_times: times },
     };
   };
@@ -409,9 +402,10 @@ function caseDashboard(sample) {
     for (const r of list) {
       const before = saved[r.receipt];
       if (before) {
-        // Earlier versions saved an "updated" entry on every check for entries USCIS re-stamps when checked. Drop them.
-        const restamped = new Set(r.items.filter((i) => i.restamped).map((i) => `USCIS updated its ${i.restamped} entry`));
-        before.items = before.items.filter((i) => !restamped.has(i.title));
+        // Earlier versions listed every re-save of an entry ("USCIS updated its ... entry"), which USCIS does on its own,
+        // for example at each sign-in. Drop those, and give creation entries the id this version uses.
+        before.items = before.items.filter((i) => !/^USCIS updated its \S+ entry$/.test(i.title || ''))
+          .map((i) => (i.id.startsWith('made ') ? { ...i, id: 'saved ' + i.id.slice(5) } : i));
       }
       const known = new Set(before ? before.items.map((i) => i.id) : []);
       for (const i of r.items) i.fresh = Boolean(before) && !known.has(i.id) && !i.past;
@@ -439,12 +433,10 @@ function caseDashboard(sample) {
   const fetchRows = async (progress) => {
     if (sample) return remember(sample.map(([c, s]) => toRow(c, s)));
     const extra = (await getJSON('cases')) || [];
-    const started = Date.now();
     const page = await fetch('/account/applicant', { redirect: 'manual', cache: 'no-store' });
     if (page.type === 'opaqueredirect' || page.status === 401) throw new Error('signed-out');
     if (!page.ok) throw new Error(`USCIS returned an error (${page.status}). Try again in a few minutes.`);
     const list = new DOMParser().parseFromString(await page.text(), 'text/html').querySelector('script[data-component-name="CaseCardsApp"]');
-    const since = Math.min(started, Date.parse(page.headers.get('date')) || started) - 120000;
     const found = new Map();
     const add = (c) => {
       if (!c || !c.receiptNumber) return;
@@ -464,7 +456,7 @@ function caseDashboard(sample) {
         optional('receipt_info/' + key, '/secure-messaging/api/case-service/'),
         optional('cases/' + encodeURIComponent(basic.formType) + '/processing_times/' + key),
       ]);
-      rows.push(toRow({ ...basic, ...full }, now, docs, info, times, since));
+      rows.push(toRow({ ...basic, ...full }, now, docs, info, times));
     }
     return remember(rows);
   };

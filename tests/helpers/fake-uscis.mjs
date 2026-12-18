@@ -25,8 +25,11 @@ export function makeFakeUscis() {
     evidenceRequests: [{ id: 'rfe-1' }],
     events: [
       { eventCode: 'IAF', eventTimestamp: days(-40), createdAtTimestamp: days(-40), updatedAtTimestamp: days(-40) },
-      // Like the real SA (approved) entry: USCIS stamps its "updated" time with the moment the case is requested.
-      { eventId: 'sa-1', eventCode: 'SA', eventTimestamp: days(-6), createdAtTimestamp: days(-6), get updatedAtTimestamp() { return new Date().toISOString(); } },
+      // Like the real approved case: USCIS re-saves an SA entry at each sign-in, so its updated time keeps moving
+      // (here: 10 minutes before each request). Two more SA entries share the exact same time.
+      { eventId: 'sa-3', eventCode: 'SA', eventTimestamp: days(-6), createdAtTimestamp: days(-2), get updatedAtTimestamp() { return new Date(Date.now() - 6e5 - Math.random() * 1e3).toISOString(); } },
+      { eventId: 'sa-1', eventCode: 'SA', eventTimestamp: days(-6), createdAtTimestamp: days(-6), updatedAtTimestamp: days(-6) },
+      { eventId: 'sa-2', eventCode: 'SA', eventTimestamp: days(-6), createdAtTimestamp: new Date(Date.parse(days(-6)) + 75).toISOString(), updatedAtTimestamp: new Date(Date.parse(days(-6)) + 75).toISOString() },
     ],
   };
   const i140 = {
