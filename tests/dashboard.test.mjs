@@ -145,6 +145,35 @@ test('case details and raw data come from all five USCIS APIs', { skip }, async 
     '/account/case-service/api/cases/I-765/processing_times/IOE0000000102']) assert.ok(requested.has(p), p);
 });
 
+test('an entry USCIS re-stamps on every check is explained once, not added as new each time', { skip }, async () => {
+  for (let i = 0; i < 2; i++) {
+    await page.run(() => document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').click());
+    await page.waitFor(() => !document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').disabled);
+  }
+  const items = await history('I-765');
+  assert.deepEqual(items.filter((i) => i.title.startsWith('USCIS updated its SA entry')).map((i) => i.title), [], 'no entry per check');
+  assert.equal(items.filter((i) => i.isNew).length, 0, 'nothing marked new when only the check itself changed');
+  assert.match(items.find((i) => i.title.startsWith('SA:')).detail, /USCIS updates this entry each time the case is checked/);
+  assert.equal((await rows()).find((r) => r.form === 'I-765').alerts.filter((a) => a.includes('new in the history')).length, 0);
+});
+
+test('two events with the same code on the same day are both listed', { skip }, async () => {
+  assert.equal((await history('I-485')).filter((i) => i.title.startsWith('FTA0:')).length, 2);
+});
+
+test('clears entries that earlier versions saved on every check', { skip }, async () => {
+  await page.run(() => {
+    const s = JSON.parse(localStorage.getItem('case-dashboard-history'));
+    const old = new Date(Date.now() - 864e5).toISOString();
+    s.IOE0000000102.items.push({ id: `saved SA ${old}`, at: old, cat: 'Y', title: 'USCIS updated its SA entry', detail: '' });
+    localStorage.setItem('case-dashboard-history', JSON.stringify(s));
+    document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').click();
+  });
+  await page.waitFor(() => !document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').disabled);
+  assert.deepEqual((await history('I-765')).filter((i) => i.title === 'USCIS updated its SA entry'), []);
+  assert.equal(await page.run(() => JSON.parse(localStorage.getItem('case-dashboard-history')).IOE0000000102.items.some((i) => i.title === 'USCIS updated its SA entry')), false);
+});
+
 test('USCIS text is shown as text, never run as code', { skip }, async () => {
   const result = await page.run(() => ({ hacked: window.__hacked === 1, images: document.getElementById('case-dashboard-host').shadowRoot.querySelectorAll('.panel img').length }));
   assert.deepEqual(result, { hacked: false, images: 0 });

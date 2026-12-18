@@ -14,6 +14,8 @@ export function makeFakeUscis() {
     events: [
       { eventCode: 'IAF', eventTimestamp: days(-41), createdAtTimestamp: days(-1), updatedAtTimestamp: days(-1) },
       { eventCode: 'FTA0', eventTimestamp: days(-5), createdAtTimestamp: days(-5), updatedAtTimestamp: days(-5) },
+      // A second FTA0 on the same day, as happens around biometrics.
+      { eventCode: 'FTA0', eventTimestamp: new Date(Date.parse(days(-5)) + 1000).toISOString(), createdAtTimestamp: days(-5), updatedAtTimestamp: days(-5) },
       { eventCode: 'H008', eventTimestamp: days(-4), createdAtTimestamp: days(-4), updatedAtTimestamp: days(-4) },
     ],
   };
@@ -21,7 +23,11 @@ export function makeFakeUscis() {
     receiptNumber: 'IOE0000000102', formType: 'I-765', formName: 'Application for Employment Authorization',
     submissionDate: days(-40).slice(0, 10), closed: false, actionRequired: true, notices: [], addendums: [],
     evidenceRequests: [{ id: 'rfe-1' }],
-    events: [{ eventCode: 'IAF', eventTimestamp: days(-40), createdAtTimestamp: days(-40), updatedAtTimestamp: days(-40) }],
+    events: [
+      { eventCode: 'IAF', eventTimestamp: days(-40), createdAtTimestamp: days(-40), updatedAtTimestamp: days(-40) },
+      // Like the real SA (approved) entry: USCIS stamps its "updated" time with the moment the case is requested.
+      { eventId: 'sa-1', eventCode: 'SA', eventTimestamp: days(-6), createdAtTimestamp: days(-6), get updatedAtTimestamp() { return new Date().toISOString(); } },
+    ],
   };
   const i140 = {
     receiptNumber: 'IOE0000000103', formType: 'I-140', formName: 'Immigrant Petition for Alien Workers',
