@@ -13,6 +13,7 @@ It reads these my.uscis.gov endpoints, which USCIS does not document:
 | Endpoint | What it returns |
 |---|---|
 | `/account/applicant` | The account page, whose `CaseCardsApp` data lists every linked case |
+| `/accounts/accounts-data/api/cases` | The case list on USCIS's new account pages (from December 2026); "empty" if no case is linked |
 | `/account/case-service/api/cases/{receipt}` | Events, notices, evidence requests and the last-changed time |
 | `/account/case-service/api/case_status/{receipt}` | Public status, office and earlier statuses |
 | `/account/case-service/api/cases/{receipt}/documents` | Files you sent and notices USCIS created |

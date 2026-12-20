@@ -432,20 +432,48 @@ function caseDashboard(sample) {
     return near.length ? `At the same time: ${near.map((i) => i.title).join('; ')}.` : 'Nothing else visible happened in this case at that time (a "silent update"). USCIS does not say whether a person or a computer did it.';
   };
 
-  const getJSON = async (path, base = '/account/case-service/api/') => {
+  // USCIS is moving its account pages from /account/ to /accounts/. The old case API still answers, so it is tried first.
+  const APIS = ['/account/case-service/api/', '/accounts/case-service/api/'];
+  let api = APIS[0];
+  const getJSON = async (path, base = api) => {
     const r = await fetch(base + path, { headers: { Accept: 'application/json' }, cache: 'no-store' });
     if (r.status === 401) throw new Error('signed-out');
     if (!r.ok) return null;
     try { return (await r.json()).data; } catch (e) { return null; }
   };
 
+  // Only the case API can tell whether you are signed in. The account page also redirects signed-in accounts that have no cases.
+  const signedInCases = async () => {
+    for (const base of APIS) {
+      const r = await fetch(base + 'cases', { headers: { Accept: 'application/json' }, cache: 'no-store', redirect: 'manual' });
+      if (r.type === 'opaqueredirect' || r.status === 401) throw new Error('signed-out');
+      if (r.status === 404) continue;
+      if (!r.ok) throw new Error(`USCIS returned an error (${r.status}). Try again in a few minutes.`);
+      if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('signed-out');
+      api = base;
+      return (await r.json()).data || [];
+    }
+    return [];
+  };
+  let emptyMessage = '';
+  const explainNoCases = async () => {
+    const who = await fetch('/accounts/check-user-role', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const email = who && who.email ? ` (${String(who.email).replace(/^(.)[^@]*/, '$1***')})` : '';
+    emptyMessage = `No cases are linked to the USCIS account you're signed in to${email}. If your cases are on a different USCIS account, sign out of USCIS and sign in with that one.`;
+    return remember([]);
+  };
+
   const fetchRows = async (progress) => {
     if (sample) return remember(sample.map(([c, s]) => toRow(c, s)));
-    const extra = (await getJSON('cases')) || [];
-    const page = await fetch('/account/applicant', { redirect: 'manual', cache: 'no-store' });
-    if (page.type === 'opaqueredirect' || page.status === 401) throw new Error('signed-out');
-    if (!page.ok) throw new Error(`USCIS returned an error (${page.status}). Try again in a few minutes.`);
-    const list = new DOMParser().parseFromString(await page.text(), 'text/html').querySelector('script[data-component-name="CaseCardsApp"]');
+    emptyMessage = '';
+    const extra = await signedInCases();
+    const [page, newSite] = await Promise.all([
+      fetch('/account/applicant', { cache: 'no-store' }).catch(() => null),
+      getJSON('cases', '/accounts/accounts-data/api/').catch(() => null),
+    ]);
+    const html = page && page.ok ? await page.text() : '';
+    const list = html ? new DOMParser().parseFromString(html, 'text/html').querySelector('script[data-component-name="CaseCardsApp"]') : null;
+    const welcome = Boolean(page) && new URL(page.url, location.href).pathname.startsWith('/accounts/onboarding');
     const found = new Map();
     const add = (c) => {
       if (!c || !c.receiptNumber) return;
@@ -454,7 +482,9 @@ function caseDashboard(sample) {
     };
     if (list) (JSON.parse(list.textContent).cases || []).forEach(add);
     extra.forEach(add);
-    if (!list && !found.size) throw new Error('Your case list could not be found. USCIS may have changed its website.');
+    (Array.isArray(newSite) ? newSite : (newSite && newSite.cases) || []).forEach(add);
+    if (!found.size && (list || welcome)) return explainNoCases();
+    if (!found.size) throw new Error('Your case list could not be found. USCIS may have changed its website.');
     const rows = [];
     for (const [id, basic] of found) {
       progress(`Loading case ${rows.length + 1} of ${found.size}...`);
@@ -553,7 +583,7 @@ function caseDashboard(sample) {
         h('td', { class: 'status' }, r.status, h('small', {}, r.done ? 'Completed' : 'In progress'), r.alerts.map((a) => h('p', { class: 'alert' }, a)), toggle),
         h('td', { 'data-label': 'Office' }, r.office), h('td', { 'data-label': 'Filed' }, day(r.filed)), h('td', { 'data-label': 'Last changed' }, moment(r.changed))), history];
     }));
-    if (!shown.length) tbody.append(h('tr', {}, h('td', { colspan: '5', class: 'message soft' }, rows.length ? 'No cases match this filter.' : 'No cases are linked to this USCIS account.')));
+    if (!shown.length) tbody.append(h('tr', {}, h('td', { colspan: '5', class: 'message soft' }, rows.length ? 'No cases match this filter.' : emptyMessage || 'No cases are linked to this USCIS account.')));
   };
 
   let returning = false;

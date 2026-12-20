@@ -2,7 +2,8 @@
 const days = (n) => new Date(Date.now() + n * 864e5).toISOString();
 
 export function makeFakeUscis() {
-  const state = { signedIn: true, i765Changed: days(-3), requests: [] };
+  // linked: the account has cases. sessionReady: the my.uscis.gov session exists. newSite: cases moved to the /accounts/ pages.
+  const state = { signedIn: true, linked: true, sessionReady: true, newSite: false, i765Changed: days(-3), requests: [] };
   const noticeTime = days(-2);
   const i485 = {
     receiptNumber: 'IOE0000000101', formType: 'I-485', formName: 'Application to Register Permanent Residence or Adjust Status',
@@ -62,11 +63,19 @@ export function makeFakeUscis() {
       if (pathname.startsWith('/account/') || pathname.startsWith('/secure-messaging/')) return json({ error: 'unauthorized' }, 401);
       return { status: 404, body: 'not found' };
     }
+    // Seen on the real site in December 2026: signed-in accounts without cases go to a welcome page.
+    if (pathname === '/accounts/onboarding') return { body: '<!doctype html><title>USCIS Account - Onboarding</title><h1>Welcome To Your USCIS Account</h1>' };
+    if (pathname === '/accounts/applicant') return { body: '<!doctype html><title>USCIS Account - Applicant Home</title><div id="app"></div>' };
+    if (pathname === '/accounts/check-user-role') return json({ userRole: 'applicant', email: 'test@example.com', hasProfile: true });
+    if (pathname === '/accounts/accounts-data/api/cases') return state.newSite && state.linked ? json({ data: [{ ...i485, concurrentCases: [{ ...i765, updatedAtTimestamp: state.i765Changed }] }, i140] }) : json({ data: null, error: { developerMessage: 'response was empty' } }, 404);
+    if (pathname === '/account/case-service/api/cases' && !state.sessionReady) return { status: 302, headers: { Location: 'https://my.uscis.gov/oidc/login' } };
+    if (pathname === '/account/applicant' && !state.linked) return { status: 302, headers: { Location: 'https://my.uscis.gov/accounts/onboarding' } };
+    if (pathname === '/account/applicant' && state.newSite) return { status: 302, headers: { Location: 'https://my.uscis.gov/accounts/applicant' } };
     if (pathname === '/account/applicant') {
       const cards = { cases: [{ ...i485, updatedAtTimestamp: undefined, concurrentCases: [{ ...i765, updatedAtTimestamp: state.i765Changed }] }] };
       return { body: `<!doctype html><script type="application/json" class="js-react-on-rails-component" data-component-name="CaseCardsApp">${JSON.stringify(cards)}</script>` };
     }
-    if (pathname === '/account/case-service/api/cases') return json({ data: [i140] });
+    if (pathname === '/account/case-service/api/cases') return json({ data: state.linked && !state.newSite ? [i140] : [] });
     let m;
     if ((m = pathname.match(/^\/account\/case-service\/api\/cases\/(IOE\d+)$/))) return json({ data: { IOE0000000101: i485, IOE0000000102: { ...i765, updatedAtTimestamp: state.i765Changed }, IOE0000000103: i140 }[m[1]] });
     if ((m = pathname.match(/^\/account\/case-service\/api\/case_status\/(IOE\d+)$/))) return json({ data: { receiptNumber: m[1], ...status[m[1]] } });

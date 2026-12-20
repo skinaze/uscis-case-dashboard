@@ -82,6 +82,47 @@ test('signed out: shows a sign-in button, then loads the cases when the person c
   assert.equal(await page.run(() => document.getElementById('case-dashboard-host').shadowRoot.querySelector('.signin').hidden), true);
 });
 
+const refresh = async () => {
+  await page.run(() => document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').click());
+  await page.waitFor(() => !document.getElementById('case-dashboard-host').shadowRoot.querySelector('header button').disabled);
+};
+const signInShown = () => page.run(() => !document.getElementById('case-dashboard-host').shadowRoot.querySelector('.signin').hidden);
+
+test('signed in to an account without cases: says so and shows which account, instead of asking to sign in', { skip }, async () => {
+  fake.state.linked = false;
+  try {
+    await refresh();
+    assert.equal(await signInShown(), false, 'must not say you are signed out');
+    const message = await page.run(() => document.getElementById('case-dashboard-host').shadowRoot.querySelector('td.message')?.textContent);
+    assert.match(message, /No cases are linked to the USCIS account you're signed in to \(t\*\*\*@example\.com\)/);
+    assert.match(message, /sign in with that one/);
+  } finally {
+    fake.state.linked = true;
+  }
+});
+
+test('half-finished sign-in (the case API still redirects) counts as signed out', { skip }, async () => {
+  fake.state.sessionReady = false;
+  try {
+    await refresh();
+    assert.equal(await signInShown(), true);
+  } finally {
+    fake.state.sessionReady = true;
+  }
+});
+
+test('finds the cases when they are only on the new /accounts/ pages', { skip }, async () => {
+  fake.state.newSite = true;
+  try {
+    await refresh();
+    assert.equal(await signInShown(), false);
+    assert.deepEqual((await rows()).map((r) => r.form).sort(), ['I-140', 'I-485', 'I-765']);
+  } finally {
+    fake.state.newSite = false;
+    await refresh();
+  }
+});
+
 test('lists every case, including ones filed together and ones only in the case list', { skip }, async () => {
   await page.run(() => localStorage.clear());
   await openDashboard();
