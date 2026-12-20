@@ -296,13 +296,27 @@ test('extension opens the dashboard in one click, even when the site is down', {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uscis-ext-'));
   execFileSync('python3', ['-c', 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])', path.join(out, 'uscis-extension.zip'), dir]);
   const { id } = await browser.send('Extensions.loadUnpacked', { path: path.join(dir, 'uscis-extension') });
-  let worker;
-  for (let i = 0; i < 50 && !worker; i++) {
-    worker = (await browser.send('Target.getTargets')).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id));
-    if (!worker) await new Promise((r) => setTimeout(r, 100));
+  // Chrome loses clicks made before a new extension's worker has started for the first time, so wait for its click handler.
+  const ready = async () => {
+    const worker = (await browser.send('Target.getTargets')).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id));
+    if (!worker) return false;
+    try {
+      const { sessionId } = await browser.send('Target.attachToTarget', { targetId: worker.targetId, flatten: true }, undefined, 1000);
+      return (await browser.send('Runtime.evaluate', { returnByValue: true, expression: 'chrome.action.onClicked.hasListeners()' }, sessionId, 1000)).result.value === true;
+    } catch { return false; } // the worker was still starting or was replaced; look again
+  };
+  const limit = Date.now() + 15000;
+  while (!(await ready())) {
+    assert.ok(Date.now() < limit, 'the extension worker started');
+    await new Promise((r) => setTimeout(r, 100));
   }
-  const ws = (await browser.send('Target.attachToTarget', { targetId: worker.targetId, flatten: true })).sessionId;
-  const click = () => browser.send('Runtime.evaluate', { awaitPromise: true, expression: "chrome.tabs.query({ url: 'https://my.uscis.gov/*' }).then(([tab]) => { chrome.action.onClicked.dispatch(tab); })" }, ws);
+  // A genuine icon click, so Chrome wakes the extension's worker the way it does for a person.
+  const click = async () => {
+    const { targetInfos } = await browser.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+    const tab = targetInfos.find((t) => t.url.startsWith('https://my.uscis.gov/'));
+    assert.ok(tab, 'the USCIS tab is open');
+    await browser.send('Extensions.triggerAction', { id, targetId: tab.targetId });
+  };
   const opened = () => document.getElementById('case-dashboard-host')?.shadowRoot?.querySelectorAll('tbody tr:not(.history)').length === 3;
   try {
     await page.goto('https://my.uscis.gov/');

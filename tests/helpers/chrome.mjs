@@ -26,15 +26,20 @@ export async function launch(route) {
       const message = JSON.parse(buffer.slice(0, end));
       buffer = buffer.slice(end + 1);
       if (message.id) {
-        const [resolve, reject] = pending.get(message.id);
+        const waiting = pending.get(message.id);
+        if (!waiting) continue; // it already timed out
+        const [resolve, reject] = waiting;
         pending.delete(message.id);
         message.error ? reject(new Error(message.error.message)) : resolve(message.result);
       } else listeners.forEach((listen) => listen(message));
     }
   });
-  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-    pending.set(++nextId, [resolve, reject]);
-    proc.stdio[3].write(JSON.stringify({ id: nextId, method, params, sessionId }) + '\0');
+  // Every command has a time limit, so a stuck Chrome fails a test with a clear message instead of hanging the run.
+  const send = (method, params = {}, sessionId, limit = 15000) => new Promise((resolve, reject) => {
+    const id = ++nextId;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`Chrome did not answer ${method} within ${limit / 1000} s: ${(params.expression || params.url || '').replace(/\s+/g, ' ').slice(0, 90)}`)); }, limit);
+    pending.set(id, [(value) => { clearTimeout(timer); resolve(value); }, (error) => { clearTimeout(timer); reject(error); }, sessionId]);
+    proc.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
   });
 
   const dialogs = [];
@@ -47,8 +52,11 @@ export async function launch(route) {
   listeners.add(async (m) => {
     if (m.method === 'Target.attachedToTarget') {
       sessions.set(m.params.targetInfo.targetId, m.params.sessionId);
-      if (m.params.targetInfo.type === 'page') await prepare(m.params.sessionId);
-      else await send('Runtime.runIfWaitingForDebugger', {}, m.params.sessionId).catch(() => {});
+      if (m.params.targetInfo.type === 'page') await prepare(m.params.sessionId).catch(() => {});
+    }
+    if (m.method === 'Target.detachedFromTarget') {
+      // Chrome closed this tab or worker: nothing will answer commands sent to it.
+      for (const [id, [, reject, session]] of pending) if (session === m.params.sessionId) { pending.delete(id); reject(new Error('Chrome closed the tab or worker before it answered')); }
     }
     if (m.method === 'Page.javascriptDialogOpening') {
       dialogs.push(m.params.message);
@@ -63,7 +71,9 @@ export async function launch(route) {
       send('Fetch.fulfillRequest', { requestId, responseCode: reply.status ?? 200, responseHeaders: headers, body }, m.sessionId);
     }
   });
-  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+  // Pause new tabs until their requests are covered, but never extension workers: one told to continue just before
+  // it pauses stays paused for good, and then never answers.
+  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: [{ type: 'page' }] });
   await send('Target.setDiscoverTargets', { discover: true });
   // Auto-attach already covers the first tab; only attach by hand if it has not happened yet, so no tab gets two sessions.
   const first = (await send('Target.getTargets')).targetInfos.find((t) => t.type === 'page');
@@ -84,8 +94,10 @@ export async function launch(route) {
       return r.result.value;
     },
     goto: async (url) => {
+      // Mark the current document, so reloading the same address cannot be mistaken for the new page being ready.
+      await page.run(() => { window.__leaving = true; }).catch(() => {});
       await send('Page.navigate', { url }, sessionId);
-      await page.waitFor(() => document.readyState === 'complete' && location.href !== 'about:blank');
+      await page.waitFor(() => !window.__leaving && document.readyState === 'complete' && location.href !== 'about:blank');
     },
     waitFor: async (fn, { timeout = 10000, args = [] } = {}) => {
       const start = Date.now();
