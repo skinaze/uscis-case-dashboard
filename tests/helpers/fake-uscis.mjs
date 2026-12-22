@@ -40,10 +40,12 @@ export function makeFakeUscis() {
     submissionDate: days(-400).slice(0, 10), updatedAtTimestamp: days(-300), closed: true, notices: [], evidenceRequests: [], addendums: [],
     events: [{ eventCode: 'DA', eventTimestamp: days(-300), createdAtTimestamp: days(-300), updatedAtTimestamp: days(-300) }],
   };
+  // Like a delivered card: the status text has its own date, later than the action code's.
+  const longDate = (s) => new Date(s).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   const status = {
     IOE0000000101: { statusTitle: 'Case Was Received and A Receipt Notice Was Sent', statusText: 'Received. <img src=x onerror="window.__hacked=1"><script>window.__hacked=1</script>', currentActionCode: 'IAF', currentActionCodeDate: i485.events[0].eventTimestamp, jurisdiction: 'NBC', jurisdictionDescription: 'NATIONAL BENEFITS CENTER', historicalCaseStatuses: [] },
     IOE0000000102: { statusTitle: 'Request for Initial Evidence Was Sent', statusText: 'We sent a request.', currentActionCode: 'IK', currentActionCodeDate: days(-6), jurisdiction: 'NBC', jurisdictionDescription: 'NATIONAL BENEFITS CENTER', historicalCaseStatuses: [] },
-    IOE0000000103: { statusTitle: 'Case Was Approved', statusText: 'Approved.', currentActionCode: 'DA', currentActionCodeDate: days(-300), jurisdiction: 'TSC', jurisdictionDescription: 'TEXAS SERVICE CENTER', historicalCaseStatuses: [{ statusTitle: 'Case Was Received', date: '11-24-2025 00:00:00' }] },
+    IOE0000000103: { statusTitle: 'Case Was Approved', statusText: `On ${longDate(days(-294))}, the Post Office delivered your card.`, currentActionCode: 'DA', currentActionCodeDate: days(-300), jurisdiction: 'TSC', jurisdictionDescription: 'TEXAS SERVICE CENTER', historicalCaseStatuses: [{ statusTitle: 'Case Was Received', date: '11-24-2025 00:00:00' }] },
   };
   const docs = {
     IOE0000000101: [

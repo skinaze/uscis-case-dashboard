@@ -233,6 +233,22 @@ test('two events with the same code on the same day are both listed', { skip }, 
   assert.equal((await history('I-485')).filter((i) => i.title.startsWith('FTA0:')).length, 2);
 });
 
+test('the public status uses the date in its own text, and corrects one saved with the action code date', { skip }, async () => {
+  const utcDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  await page.run((wrong) => {
+    const s = JSON.parse(localStorage.getItem('case-dashboard-history'));
+    const items = s.IOE0000000103.items.filter((i) => i.title !== 'Public status: Case Was Approved');
+    items.push({ id: `status Case Was Approved ${wrong}`, at: `${wrong}T17:12:39.000Z`, cat: 'I', title: 'Public status: Case Was Approved', detail: '', dateOnly: true });
+    s.IOE0000000103.items = items;
+    localStorage.setItem('case-dashboard-history', JSON.stringify(s));
+  }, utcDay(-300));
+  await refresh();
+  const saved = await page.run(() => JSON.parse(localStorage.getItem('case-dashboard-history')).IOE0000000103.items.filter((i) => i.title === 'Public status: Case Was Approved').map((i) => i.at.slice(0, 10)));
+  assert.deepEqual(saved, [utcDay(-294)]);
+  const shown = (await history('I-140')).filter((i) => i.title === 'Public status: Case Was Approved');
+  assert.deepEqual(shown.map((i) => i.isNew), [false]);
+});
+
 test('clears entries that earlier versions saved on every check', { skip }, async () => {
   await page.run(() => {
     const s = JSON.parse(localStorage.getItem('case-dashboard-history'));

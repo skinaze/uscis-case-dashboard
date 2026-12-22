@@ -320,11 +320,19 @@ function caseDashboard(sample) {
     return isNaN(date) ? '' : date.toISOString();
   };
 
+  // The public status can change without a new action code, for example when a card is delivered, and then
+  // currentActionCodeDate keeps the older code's date. The status text opens with the status's own date, so use that first.
+  const statusDate = (s) => {
+    const m = String((s && s.statusText) || '').match(/^\s*(?:<[^>]*>\s*)*(?:On|As of) ([A-Z][a-z]+ \d{1,2}, \d{4})\b/);
+    const at = m ? new Date(m[1] + ' 00:00:00 UTC') : NaN;
+    return isNaN(at) ? iso(s && s.currentActionCodeDate) : at.toISOString();
+  };
+
   const toItems = (c, s, docs) => {
     const items = [];
     const add = (id, at, cat, title, detail, dateOnly) => { if (at) items.push({ id, at, cat, title, detail: detail || '', dateOnly: Boolean(dateOnly) }); };
     const title = (s && s.statusTitle) || '';
-    const statusDay = iso(s && s.currentActionCodeDate).slice(0, 10);
+    const statusAt = statusDate(s), statusDay = statusAt.slice(0, 10);
     let statusShown = false;
     add('filed', iso(c.submissionDate), 'S', 'Case submitted', 'The filing date USCIS has on record.', true);
     const sameDay = {};
@@ -348,7 +356,7 @@ function caseDashboard(sample) {
       const why = `The USCIS computer system stored its record of the ${day(at)} "${known ? known.text : e.eventCode}" event at this time. The event itself is not new.`;
       add(`saved ${e.eventCode} ${made}`, made, 'Y', `USCIS saved its ${e.eventCode} entry`, why);
     }
-    if (title && !statusShown) add(`status ${title} ${statusDay}`, iso(s.currentActionCodeDate), 'I', `Public status: ${title}`, 'What the USCIS website shows for this case.', true);
+    if (title && !statusShown) add(`status ${title} ${statusDay}`, statusAt, 'I', `Public status: ${title}`, 'What the USCIS website shows for this case.', true);
     for (const x of (s && s.historicalCaseStatuses) || []) {
       add(`status ${x.statusTitle} ${iso(x.date).slice(0, 10)}`, iso(x.date), 'I', `Public status: ${x.statusTitle}`, 'An earlier status from the USCIS website.', true);
       items[items.length - 1].past = true;
@@ -415,6 +423,13 @@ function caseDashboard(sample) {
         // for example at each sign-in. Drop those, and give creation entries the id this version uses.
         before.items = before.items.filter((i) => !/^USCIS updated its \S+ entry$/.test(i.title || ''))
           .map((i) => (i.id.startsWith('made ') ? { ...i, id: 'saved ' + i.id.slice(5) } : i));
+      }
+      const status = r.raw && r.raw.case_status;
+      if (before && status && status.statusTitle) {
+        // Earlier versions dated the public status by its action code. Move that entry to the status's own date.
+        const id = (at) => `status ${status.statusTitle} ${at.slice(0, 10)}`;
+        const old = id(iso(status.currentActionCodeDate)), now = id(statusDate(status));
+        if (old !== now) before.items = before.items.map((i) => (i.id === old ? { ...i, id: now, at: statusDate(status) } : i));
       }
       const known = new Set(before ? before.items.map((i) => i.id) : []);
       for (const i of r.items) i.fresh = Boolean(before) && !known.has(i.id) && !i.past;
